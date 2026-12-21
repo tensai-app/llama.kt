@@ -2020,13 +2020,18 @@ struct scoped_n_batch {
 // a recurrent state (its seq_rm fails with n_rs_seq == 0, and the result is ignored), so the cache
 // is no longer at n_past and the next loadPrompt() falls back to a snapshot. A snapshot per
 // completed chunk makes that one at n_past: the decode resumes there instead of at the first
-// message boundary (178 of 1970 tokens measured on LFM3). Recurrent and hybrid models only.
+// message boundary (178 of 1970 tokens measured on LFM3). Only the newest chunk snapshot is kept
+// (see nextToken()). Recurrent and hybrid models only.
 struct scoped_checkpoint_each_chunk {
     rnllama::llama_rn_context_completion* comp;
     explicit scoped_checkpoint_each_chunk(rnllama::llama_rn_context_completion* c) : comp(c) {
         comp->checkpoint_each_chunk = true;
+        comp->chunk_checkpoint_pos = -1;
     }
-    ~scoped_checkpoint_each_chunk() { comp->checkpoint_each_chunk = false; }
+    ~scoped_checkpoint_each_chunk() {
+        comp->checkpoint_each_chunk = false;
+        comp->chunk_checkpoint_pos = -1;
+    }
 };
 
 static jint prefill_impl(

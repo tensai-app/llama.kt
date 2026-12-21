@@ -128,6 +128,8 @@ struct llama_rn_context_completion {
     // a recurrent state cannot be rolled back over it (llama_memory_recurrent::seq_rm), so the next
     // loadPrompt() needs a snapshot at n_past to resume from, not an earlier boundary.
     bool checkpoint_each_chunk = false;
+    // Position of the one chunk snapshot kept while checkpoint_each_chunk is set, -1 for none.
+    llama_pos chunk_checkpoint_pos = -1;
     // embedding()/rerank() run throwaway prompts through this path; they must
     // not capture into the chat's cache. Set per loadPrompt.
     bool state_cache_capture_allowed = true;

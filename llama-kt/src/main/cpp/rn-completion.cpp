@@ -1792,6 +1792,9 @@ completion_token_output llama_rn_context_completion::nextToken()
             }
         }
 
+        // Before the captures below on purpose, so a Stop is not delayed by a snapshot: a chunk that
+        // completed as the interrupt arrived goes without one (state stays consistent, costs at
+        // most one chunk).
         if(is_interrupted) {
             LOG_INFO("Decoding Interrupted");
             embd.resize(n_past);
@@ -1810,7 +1813,16 @@ completion_token_output llama_rn_context_completion::nextToken()
             captureStateCheckpoint();
         }
         else if (checkpoint_each_chunk && n_past < (llama_pos) num_prompt_tokens) {
+            // A disposable class: only the newest chunk snapshot is kept, so the boundary and
+            // frontier snapshots (max 8 in all) are not pushed out by a long prefill. The old one
+            // goes first, before the new one can trigger an eviction of something else.
+            if (chunk_checkpoint_pos >= 0) eraseStateCheckpointAt((size_t) chunk_checkpoint_pos);
+            chunk_checkpoint_pos = -1;
+            const bool held = std::any_of(state_checkpoints.begin(), state_checkpoints.end(),
+                [&](const rn_state_checkpoint &c) { return c.n_tokens() == (size_t) n_past; });
             captureStateCheckpoint();
+            // Ours only if it was not there already (captureStateCheckpoint skips a duplicate).
+            if (!held) chunk_checkpoint_pos = n_past;
         }
     }
 
