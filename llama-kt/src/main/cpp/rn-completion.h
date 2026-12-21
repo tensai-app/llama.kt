@@ -123,6 +123,11 @@ struct llama_rn_context_completion {
     bool state_cache_enabled = false;   // set once, from the model architecture
     bool state_cache_probed = false;    // whether we've inspected the model yet
     bool prompt_checkpoint_pending = false; // prompt-region snapshots armed for this ingest
+    // Snapshot after every chunk nextToken() decodes of a prompt, not only at boundaries. Set by
+    // the caller of a chunked prefill (nativePrefill): an interrupt aborts the chunk in flight and
+    // a recurrent state cannot be rolled back over it (llama_memory_recurrent::seq_rm), so the next
+    // loadPrompt() needs a snapshot at n_past to resume from, not an earlier boundary.
+    bool checkpoint_each_chunk = false;
     // embedding()/rerank() run throwaway prompts through this path; they must
     // not capture into the chat's cache. Set per loadPrompt.
     bool state_cache_capture_allowed = true;

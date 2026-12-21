@@ -1809,6 +1809,9 @@ completion_token_output llama_rn_context_completion::nextToken()
                  n_past % prefill_interval == 0) {
             captureStateCheckpoint();
         }
+        else if (checkpoint_each_chunk && n_past < (llama_pos) num_prompt_tokens) {
+            captureStateCheckpoint();
+        }
     }
 
     // Prompt end not captured: the next turn's frontier capture covers it.

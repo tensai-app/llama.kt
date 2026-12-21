@@ -22,6 +22,7 @@
 #include <cstdlib>
 #include <map>
 #include <memory>
+#include <optional>
 #include <random>
 #include <mutex>
 #include <string>
@@ -2014,6 +2015,20 @@ struct scoped_n_batch {
     ~scoped_n_batch() { rnctx->params.n_batch = saved; }
 };
 
+// Sets comp->checkpoint_each_chunk for the lifetime of the object, same shape as scoped_n_batch.
+// TEN-234: an interrupt lands mid-graph and llama_decode() cannot roll the aborted chunk back off
+// a recurrent state (its seq_rm fails with n_rs_seq == 0, and the result is ignored), so the cache
+// is no longer at n_past and the next loadPrompt() falls back to a snapshot. A snapshot per
+// completed chunk makes that one at n_past: the decode resumes there instead of at the first
+// message boundary (178 of 1970 tokens measured on LFM3). Recurrent and hybrid models only.
+struct scoped_checkpoint_each_chunk {
+    rnllama::llama_rn_context_completion* comp;
+    explicit scoped_checkpoint_each_chunk(rnllama::llama_rn_context_completion* c) : comp(c) {
+        comp->checkpoint_each_chunk = true;
+    }
+    ~scoped_checkpoint_each_chunk() { comp->checkpoint_each_chunk = false; }
+};
+
 static jint prefill_impl(
         JNIEnv* env,
         jlong   h,
@@ -2051,6 +2066,10 @@ static jint prefill_impl(
     const size_t target = comp->embd.size();
     // Restored when this function is left, however it is left. See PREFILL_CHUNK_TOKENS.
     scoped_n_batch chunking(rnctx, PREFILL_CHUNK_TOKENS);
+    // Pure attention and SWA-only models roll back in place (seq_rm), they keep today's path.
+    const bool recurrent = llama_model_is_recurrent(rnctx->model) || llama_model_is_hybrid(rnctx->model);
+    std::optional<scoped_checkpoint_each_chunk> snapshots;
+    if (recurrent) snapshots.emplace(comp);
     llama_perf_context_reset(rnctx->ctx);
     // Already interrupted: not even one chunk. The abort callback would end it on the CPU
     // backend, but a GPU backend never consults it and would decode a whole chunk first.
