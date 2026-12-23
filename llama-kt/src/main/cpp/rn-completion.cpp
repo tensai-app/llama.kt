@@ -1923,10 +1923,11 @@ completion_token_output llama_rn_context_completion::nextToken()
         result.text = common_token_to_piece(parent_ctx->ctx, new_token_id);
 
         common_sampler_accept(ctx_sampling, result.tok, true);
-        if (tg) {
-            num_tokens_predicted++;
-            updateGenerationTiming();
-        }
+        // Every sampled token counts, the first one out of a prefill included (tg is false
+        // there): the caller compares this with n_predict. The timing starts at the first
+        // sample, so it spans one decode less than there are tokens.
+        num_tokens_predicted++;
+        updateGenerationTiming();
     }
 
     // add it to the context

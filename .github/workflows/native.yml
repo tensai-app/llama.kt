@@ -153,6 +153,10 @@ jobs:
           git submodule update --init --depth 1 third_party/llama.cpp
           scripts/test-input-ranges.sh
 
+      # Compiles the vendored llama.cpp for the host, CPU only; the model is written by the test.
+      - name: Token count test
+        run: JOBS="$(nproc)" scripts/test-token-count.sh
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

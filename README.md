@@ -262,6 +262,7 @@ The native engine mirrors llama.rn's `cpp/rn-llama.*`, `rn-completion.*`, `rn-mt
 - `0015-input-text-without-special-tokens.patch`: `rn-completion.{h,cpp}`'s `loadPrompt()` tokenizes the byte ranges in `input_ranges` as text: cut through every special token's text (USER_DEFINED tokens match even without special parsing), then tokenized without special parsing. `tensai_jni.cpp` sets them to the runs of message text in a formatted prompt that hold a special token's text (`tensai_input_ranges.h`), so a message carrying turn markers cannot forge turns (TEN-218). No range keeps the single tokenize call, so clean prompts tokenize as before.
 - `0016-vulkan-null-queue-fallback.patch`: `ggml-vulkan.cpp` retries with the Vulkan 1.0 `getQueue()` when `getQueue2()` returns a null queue (some Mali drivers), instead of failing.
 - `0017-prefill-chunk-checkpoints.patch`: `rn-completion.{h,cpp}`: with `checkpoint_each_chunk` set (`nativePrefill` on a recurrent or hybrid model), `nextToken()` snapshots the recurrent state after each completed chunk and keeps only the newest, so a prefill interrupted mid-graph resumes at `n_past` instead of the first message boundary (TEN-234).
+- `0018-count-every-sampled-token.patch`: `rn-completion.cpp`'s `nextToken()` counts the first token sampled after a prefill of more than one token, which llama.rn leaves out of `num_tokens_predicted`: a one-token reply counted 0, and a reply cut at `n_predict` counted one short of it, so it read as finished.
 
 ## Roadmap
 

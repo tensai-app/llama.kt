@@ -48,6 +48,7 @@ scripts/test-kv-reuse.sh        # KV reuse planner
 scripts/test-vk-split.sh        # split Vulkan matmul chunking math
 scripts/test-input-ranges.sh    # message text tokenized as text; needs the llama.cpp submodule, skips without it
 scripts/test-lfm3-chat.sh       # LFM3 architecture, chat template and GBNF parser; needs the vendored tree (bootstrap)
+scripts/test-token-count.sh     # count of sampled tokens, on a model the test writes; needs the vendored tree, a few minutes
 ```
 
 There are others next to them (`test-completion-result.sh`, `test-tool-grammar.sh`, `test-tool-grammar-sampler.sh`). Run the ones that cover what you touched. CI runs the native build and the host tests when `llama-kt/src/main/cpp/**` changes, and builds `:llama-kt:assembleDebug :example:assembleDebug`.
